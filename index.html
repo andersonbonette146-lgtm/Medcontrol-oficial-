@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedControl Pro + Apoio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .tab-active { border-bottom: 3px solid #2563eb; color: #2563eb; }
+        .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05); }
+        .btn-mp { background-color: #009EE3; } /* Cor oficial Mercado Pago */
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-24">
+
+    <header class="bg-white border-b sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center max-w-lg">
+            <h1 class="text-xl font-bold text-blue-600 flex items-center gap-2">
+                <i class="fas fa-heartbeat"></i> MedControl
+            </h1>
+            <div id="live-clock" class="text-sm font-semibold bg-blue-50 text-blue-600 px-3 py-1 rounded-full"></div>
+        </div>
+        <div class="flex border-t max-w-lg mx-auto text-center">
+            <button onclick="switchTab('pendentes')" id="tab-p" class="flex-1 py-3 font-semibold tab-active transition-all">Pendentes</button>
+            <button onclick="switchTab('historico')" id="tab-h" class="flex-1 py-3 font-semibold text-slate-400 transition-all">Histórico</button>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 max-w-lg">
+        
+        <div id="view-pendentes">
+            <div class="bg-white p-6 rounded-3xl card-shadow mb-8 border border-slate-100">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4 text-center">Agendar Dose</h2>
+                <div class="space-y-4">
+                    <input type="text" id="med-name" placeholder="Nome do remédio..." 
+                        class="w-full p-4 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="time" id="med-time" 
+                        class="w-full p-4 rounded-2xl bg-slate-50 border-none focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="saveMed()" 
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg transition-transform active:scale-95">
+                        <i class="fas fa-plus mr-2"></i> Adicionar à Lista
+                    </button>
+                </div>
+            </div>
+
+            <h2 class="font-bold text-slate-800 mb-4 flex items-center justify-between">
+                Doses de Hoje <span id="count-p" class="text-xs bg-slate-200 px-2 py-1 rounded">0</span>
+            </h2>
+            <div id="list-pendentes" class="space-y-3 mb-8"></div>
+        </div>
+
+        <div id="view-historico" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="font-bold text-slate-800">Relatório de Conclusão</h2>
+                <button onclick="clearHistory()" class="text-xs text-red-500 font-bold underline">Limpar Histórico</button>
+            </div>
+            <div id="list-historico" class="space-y-3 mb-8"></div>
+        </div>
+
+        <div class="mt-10 p-6 rounded-3xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 text-center">
+            <h3 class="font-bold text-slate-800 mb-2 italic">Gostou do App? 🚀</h3>
+            <p class="text-sm text-slate-600 mb-4">Seu apoio nos ajuda a manter o projeto gratuito e com novas atualizações!</p>
+            <a href="https://mpago.la/2NKAtZp" target="_blank" 
+                class="btn-mp inline-flex items-center justify-center gap-2 w-full text-white font-bold py-4 rounded-2xl shadow-lg transition-transform hover:scale-[1.02] active:scale-95">
+                <i class="fas fa-hand-holding-heart"></i>
+                Apoiar via Mercado Pago
+            </a>
+            <p class="text-[10px] text-slate-400 mt-3 uppercase tracking-tighter">Pagamento Seguro via Mercado Pago</p>
+        </div>
+    </main>
+
+    <script>
+        let meds = JSON.parse(localStorage.getItem('meds_app')) || [];
+        let history = JSON.parse(localStorage.getItem('meds_history')) || [];
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function switchTab(tab) {
+            const vp = document.getElementById('view-pendentes');
+            const vh = document.getElementById('view-historico');
+            const tp = document.getElementById('tab-p');
+            const th = document.getElementById('tab-h');
+
+            if(tab === 'pendentes') {
+                vp.classList.remove('hidden'); vh.classList.add('hidden');
+                tp.classList.add('tab-active'); th.classList.remove('tab-active');
+                th.classList.add('text-slate-400'); tp.classList.remove('text-slate-400');
+            } else {
+                vp.classList.add('hidden'); vh.classList.remove('hidden');
+                th.classList.add('tab-active'); tp.classList.remove('tab-active');
+                tp.classList.add('text-slate-400'); th.classList.remove('text-slate-400');
+            }
+            render();
+        }
+
+        function saveMed() {
+            const name = document.getElementById('med-name').value;
+            const time = document.getElementById('med-time').value;
+            if(!name || !time) return alert("Preencha todos os campos!");
+            meds.push({ id: Date.now(), name, time });
+            localStorage.setItem('meds_app', JSON.stringify(meds));
+            document.getElementById('med-name').value = '';
+            render();
+        }
+
+        function markAsDone(id) {
+            const index = meds.findIndex(m => m.id === id);
+            const med = meds.splice(index, 1)[0];
+            const now = new Date();
+            const doneAt = now.toLocaleDateString('pt-BR') + " às " + now.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+            history.unshift({ ...med, doneAt });
+            localStorage.setItem('meds_app', JSON.stringify(meds));
+            localStorage.setItem('meds_history', JSON.stringify(history));
+            render();
+        }
+
+        function deleteMed(id, type) {
+            if(type === 'pendente') meds = meds.filter(m => m.id !== id);
+            localStorage.setItem('meds_app', JSON.stringify(meds));
+            render();
+        }
+
+        function clearHistory() {
+            if(confirm("Apagar todo o histórico?")) {
+                history = [];
+                localStorage.setItem('meds_history', JSON.stringify(history));
+                render();
+            }
+        }
+
+        function render() {
+            const listP = document.getElementById('list-pendentes');
+            const listH = document.getElementById('list-historico');
+            
+            listP.innerHTML = '';
+            meds.sort((a, b) => a.time.localeCompare(b.time));
+            document.getElementById('count-p').innerText = meds.length;
+
+            if(meds.length === 0) {
+                listP.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Nenhum remédio pendente.</div>`;
+            }
+
+            meds.forEach(med => {
+                listP.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl flex items-center justify-between border border-slate-100 card-shadow">
+                        <div class="flex items-center gap-4">
+                            <div class="h-10 w-10 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center font-bold"><i class="fas fa-clock"></i></div>
+                            <div><h3 class="font-bold text-slate-800">${med.name}</h3><p class="text-xs text-slate-500">${med.time}</p></div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="markAsDone(${med.id})" class="h-10 w-10 bg-green-500 text-white rounded-full flex items-center justify-center shadow-md"><i class="fas fa-check text-xs"></i></button>
+                            <button onclick="deleteMed(${med.id}, 'pendente')" class="text-slate-300 p-2"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>`;
+            });
+
+            listH.innerHTML = '';
+            if(history.length === 0) listH.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Histórico vazio.</div>`;
+            history.forEach(h => {
+                listH.innerHTML += `
+                    <div class="bg-white p-4 rounded-2xl flex items-center justify-between border border-slate-100 opacity-70">
+                        <div class="flex items-center gap-4">
+                            <div class="h-8 w-8 bg-slate-100 text-slate-400 rounded-lg flex items-center justify-center"><i class="fas fa-check-double text-xs"></i></div>
+                            <div><h3 class="font-bold text-slate-700 line-through text-sm">${h.name}</h3><p class="text-[9px] uppercase font-bold text-green-500">Concluído em: ${h.doneAt}</p></div>
+                        </div>
+                    </div>`;
+            });
+        }
+        render();
+    </script>
+</body>
+</html>
